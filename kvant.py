@@ -57,13 +57,13 @@ MAGIC = b'KVNT'
 @dataclass
 class Cartridge:
     """Всё, что загрузчик достал из файла."""
-    owner: str                  # номер студенческого владельца
-    kind: int                   # 0 — основной, 1 — бенчмарк, 2 — экзаменационный
-    heap: int                   # ёмкость кучи в слотах
-    nglobals: int               # сколько глобальных переменных G[...]
-    entry: int                  # точка входа — адрес первой команды
-    consts: list = field(default_factory=list)   # пул строк
-    code: bytes = b''           # секция кода
+    owner: str  # номер студенческого владельца
+    kind: int  # 0 — основной, 1 — бенчмарк, 2 — экзаменационный
+    heap: int  # ёмкость кучи в слотах
+    nglobals: int  # сколько глобальных переменных G[...]
+    entry: int  # точка входа — адрес первой команды
+    consts: list = field(default_factory=list)  # пул строк
+    code: bytes = b''  # секция кода
     version: tuple = (1, 0)
 
 
@@ -77,7 +77,7 @@ class Reader:
 
     def __init__(self, data: bytes):
         self.data = data
-        self.pos = 0            # где сейчас курсор
+        self.pos = 0  # где сейчас курсор
 
     def take(self, n: int) -> bytes:
         """Вернуть следующие n байтов и сдвинуть курсор. Если байтов не хватает — LoadError."""
@@ -147,19 +147,19 @@ def load(data: bytes) -> Cartridge:
 #               w — u16 (номер строки/теста)  a — u16 адрес перехода
 # Например, CALL имеет форму 'ab': сначала адрес (2 байта), потом n (1 байт).
 OPCODES = {
-    0x00: ('NOP', ''),     0x01: ('PUSH', 'i'),  0x02: ('POP', ''),
-    0x03: ('DUP', ''),     0x04: ('SWAP', ''),
-    0x10: ('ADD', ''),     0x11: ('SUB', ''),    0x12: ('MUL', ''),
-    0x13: ('DIV', ''),     0x14: ('MOD', ''),    0x15: ('NEG', ''),
-    0x18: ('EQ', ''),      0x19: ('LT', ''),     0x1A: ('GT', ''),   0x1B: ('NOT', ''),
-    0x20: ('LOAD', 'b'),   0x21: ('STORE', 'b'), 0x22: ('GLOAD', 'b'), 0x23: ('GSTORE', 'b'),
-    0x28: ('JMP', 'a'),    0x29: ('JZ', 'a'),    0x2A: ('JNZ', 'a'),
-    0x2B: ('CALL', 'ab'),  0x2C: ('RET', ''),    0x2D: ('HALT', ''),
-    0x30: ('NEW', ''),     0x31: ('GETF', ''),   0x32: ('SETF', ''),
-    0x33: ('LEN', ''),     0x34: ('MEMINFO', 'b'),
-    0x38: ('PRINT', ''),   0x39: ('PRINTC', ''), 0x3A: ('PRINTS', 'w'),
-    0x3B: ('PIX', ''),     0x3C: ('ASSERT', 'w'),
-    0x40: ('X1', ''),      0x41: ('X2', ''),     0x42: ('X3', ''),
+    0x00: ('NOP', ''), 0x01: ('PUSH', 'i'), 0x02: ('POP', ''),
+    0x03: ('DUP', ''), 0x04: ('SWAP', ''),
+    0x10: ('ADD', ''), 0x11: ('SUB', ''), 0x12: ('MUL', ''),
+    0x13: ('DIV', ''), 0x14: ('MOD', ''), 0x15: ('NEG', ''),
+    0x18: ('EQ', ''), 0x19: ('LT', ''), 0x1A: ('GT', ''), 0x1B: ('NOT', ''),
+    0x20: ('LOAD', 'b'), 0x21: ('STORE', 'b'), 0x22: ('GLOAD', 'b'), 0x23: ('GSTORE', 'b'),
+    0x28: ('JMP', 'a'), 0x29: ('JZ', 'a'), 0x2A: ('JNZ', 'a'),
+    0x2B: ('CALL', 'ab'), 0x2C: ('RET', ''), 0x2D: ('HALT', ''),
+    0x30: ('NEW', ''), 0x31: ('GETF', ''), 0x32: ('SETF', ''),
+    0x33: ('LEN', ''), 0x34: ('MEMINFO', 'b'),
+    0x38: ('PRINT', ''), 0x39: ('PRINTC', ''), 0x3A: ('PRINTS', 'w'),
+    0x3B: ('PIX', ''), 0x3C: ('ASSERT', 'w'),
+    0x40: ('X1', ''), 0x41: ('X2', ''), 0x42: ('X3', ''),
 }
 
 OPERAND_SIZE = {'i': 4, 'b': 1, 'w': 2, 'a': 2}
@@ -251,20 +251,25 @@ def wrap32(x: int) -> int:
 
     wrap32(2**31) -> -2147483648      wrap32(65536 * 65536) -> 0
     """
-    # TODO 3.1  Подсказка: x & 0xFFFFFFFF, а потом разберитесь со знаком.
-    raise NotImplementedError('Глава 3: wrap32')
+    x &= 0xFFFFFFFF
+    return x - 0x100000000 if x & 0x80000000 else x
 
 
 def java_div(a: int, b: int) -> int:
     """Частное, округлённое К НУЛЮ:  java_div(-7, 2) -> -3   (а -7 // 2 в Python = -4!)."""
-    # TODO 3.2  b == 0 -> raise VMError('деление на ноль')
-    raise NotImplementedError('Глава 3: java_div')
+    if b == 0:
+        raise VMError('деление на ноль')
+    q = abs(a) // abs(b)
+    if (a < 0) != (b < 0):
+        q = -q
+    return wrap32(q)
 
 
 def java_mod(a: int, b: int) -> int:
     """Остаток со знаком делимого:  a - b * java_div(a, b).   java_mod(-7, 2) -> -1."""
-    # TODO 3.2
-    raise NotImplementedError('Глава 3: java_mod')
+    if b == 0:
+        raise VMError('деление на ноль')
+    return wrap32(a - b * java_div(a, b))
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -321,12 +326,22 @@ class Heap:
         vm передаётся, чтобы сборщик мог спросить у машины корни (vm.roots())
         и номер текущей команды (vm.steps) для графика.
         """
-        # TODO 4.3  Проверить n (число, 1…4096), создать HeapObject, обновить
-        #           used / peak / allocated, добавить в self.objects,
-        #           записать в self.log (vm.steps, self.used, 'alloc').
-        # TODO 6.3  Перед созданием: если не no_limit и used + (n+1) > capacity —
-        #           self.collect(vm); если места всё равно нет — VMError('OUT OF MEMORY').
-        raise NotImplementedError('Глава 4: Heap.alloc')
+        if not isinstance(n, int) or not 1 <= n <= 4096:
+            raise VMError(f'недопустимый размер массива: {n} (нужно 1…4096)')
+        size = n + 1
+        if not self.no_limit and self.used + size > self.capacity:
+            self.collect(vm)
+            if self.used + size > self.capacity:
+                raise VMError(f'OUT OF MEMORY: нужно {size} слотов, свободно '
+                              f'{self.capacity - self.used} из {self.capacity}')
+        obj = HeapObject(n, fill)
+        self.used += size
+        if self.used > self.peak:
+            self.peak = self.used
+        self.allocated += 1
+        self.objects.append(obj)
+        self.log.append((vm.steps, self.used, 'alloc'))
+        return obj
 
     def collect(self, vm):
         """Сборка мусора «пометка и очистка» (mark & sweep). Глава 6."""
@@ -451,24 +466,32 @@ class VM:
     # ── ГЛАВА 3: стек ───────────────────────────────────────────────────
     def push(self, v):
         """Положить значение на стек. Больше STACK_LIMIT — VMError('переполнение стека')."""
-        # TODO 3.3
-        raise NotImplementedError('Глава 3: VM.push')
+        if len(self.stack) >= STACK_LIMIT:
+            raise VMError('переполнение стека')
+        self.stack.append(v)
 
     def pop(self):
         """Снять значение. Если стек не выше дна текущего кадра — VMError('стек пуст')."""
-        # TODO 3.3  Дно — self.frame.base
-        raise NotImplementedError('Глава 3: VM.pop')
+        if len(self.stack) <= self.frames[-1].base:
+            raise VMError('стек пуст')
+        return self.stack.pop()
 
     def pop_int(self) -> int:
         """Снять ЧИСЛО. Если там ссылка — VMError('ожидалось число')."""
-        # TODO 3.3
-        raise NotImplementedError('Глава 3: VM.pop_int')
+        v = self.pop()
+        if isinstance(v, HeapObject):
+            raise VMError('ожидалось число, а на стеке ссылка')
+        return v
 
     def pop_ref(self) -> HeapObject:
         """Снять ССЫЛКУ на живой объект. Число — 'ожидалась ссылка';
         освобождённый объект — 'обращение к освобождённому объекту'."""
-        # TODO 4.3
-        raise NotImplementedError('Глава 4: VM.pop_ref')
+        v = self.pop()
+        if not isinstance(v, HeapObject):
+            raise VMError('ожидалась ссылка, а на стеке число')
+        if not v.alive:
+            raise VMError('обращение к освобождённому объекту')
+        return v
 
     # ── ГЛАВА 3: главный цикл ───────────────────────────────────────────
     def step(self):
@@ -483,8 +506,20 @@ class VM:
         4. Если обработчик бросил VMError(msg), перебросить
            VMError(f'pc={pc:04X} {мнемоника}: {msg}') — чтобы было видно, где упало.
         """
-        # TODO 3.4
-        raise NotImplementedError('Глава 3: VM.step')
+        pc = self.pc
+        d = decode(self.code, pc)
+        if d is None or d[0] not in self.handlers:
+            byte = self.code[pc] if 0 <= pc < len(self.code) else 0
+            if d is None and not (0 <= pc < len(self.code)):
+                raise VMError(f'pc={pc:04X}: выход за границы кода')
+            raise VMError(f'pc={pc:04X}: неизвестная команда 0x{byte:02X}')
+        name, args, nxt = d
+        self.steps += 1
+        self.pc = nxt
+        try:
+            self.handlers[name](args)
+        except VMError as e:
+            raise VMError(f'pc={pc:04X} {name}: {e}') from None
 
     # ── обработчики команд ──────────────────────────────────────────────
     # Каждый получает список операндов args (может быть пустым).
@@ -502,11 +537,181 @@ class VM:
     def op_halt(self, args):
         self.halted = True
 
-    # TODO 3.5  Напишите остальные обработчики. Имена: op_pop, op_dup, op_swap,
-    #   op_add, op_sub, op_mul, op_div, op_mod, op_neg, op_eq, op_lt, op_gt, op_not,
-    #   op_load, op_store, op_gload, op_gstore, op_jmp, op_jz, op_jnz,
-    #   op_print, op_printc, op_assert                                  (глава 3)
-    #   op_call, op_ret, op_new, op_getf, op_setf, op_len, op_meminfo, op_pix (глава 4)
+    def op_pop(self, args):
+        self.pop()
+
+    def op_dup(self, args):
+        v = self.pop()
+        self.push(v)
+        self.push(v)
+
+    def op_swap(self, args):
+        b = self.pop()
+        a = self.pop()
+        self.push(b)
+        self.push(a)
+
+    def _binary(self, f):
+        b = self.pop_int()  # вершина — второй операнд
+        a = self.pop_int()
+        self.push(wrap32(f(a, b)))
+
+    def op_add(self, args):
+        self._binary(lambda a, b: a + b)
+
+    def op_sub(self, args):
+        self._binary(lambda a, b: a - b)
+
+    def op_mul(self, args):
+        self._binary(lambda a, b: a * b)
+
+    def op_div(self, args):
+        self._binary(java_div)
+
+    def op_mod(self, args):
+        self._binary(java_mod)
+
+    def op_neg(self, args):
+        self.push(wrap32(-self.pop_int()))
+
+    def op_eq(self, args):
+        b = self.pop()
+        a = self.pop()
+        ra, rb = isinstance(a, HeapObject), isinstance(b, HeapObject)
+        if ra and rb:
+            r = a is b
+        elif ra or rb:
+            r = False
+        else:
+            r = a == b
+        self.push(1 if r else 0)
+
+    def op_lt(self, args):
+        self._binary(lambda a, b: 1 if a < b else 0)
+
+    def op_gt(self, args):
+        self._binary(lambda a, b: 1 if a > b else 0)
+
+    def op_not(self, args):
+        self.push(1 if self.pop_int() == 0 else 0)
+
+    def op_load(self, args):
+        i = args[0]
+        if i >= NLOCALS:
+            raise VMError(f'локальной {i} нет (допустимо 0…{NLOCALS - 1})')
+        self.push(self.frames[-1].locals[i])
+
+    def op_store(self, args):
+        i = args[0]
+        if i >= NLOCALS:
+            raise VMError(f'локальной {i} нет (допустимо 0…{NLOCALS - 1})')
+        self.frames[-1].locals[i] = self.pop()
+
+    def op_gload(self, args):
+        i = args[0]
+        if i >= len(self.globals):
+            raise VMError(f'глобальной {i} нет (всего {len(self.globals)})')
+        self.push(self.globals[i])
+
+    def op_gstore(self, args):
+        i = args[0]
+        if i >= len(self.globals):
+            raise VMError(f'глобальной {i} нет (всего {len(self.globals)})')
+        self.globals[i] = self.pop()
+
+    def op_jmp(self, args):
+        self.pc = args[0]
+
+    def op_jz(self, args):
+        v = self.pop()
+        if not isinstance(v, HeapObject) and v == 0:
+            self.pc = args[0]
+
+    def op_jnz(self, args):
+        v = self.pop()
+        if isinstance(v, HeapObject) or v != 0:
+            self.pc = args[0]
+
+    def op_print(self, args):
+        self.write(str(self.pop_int()))
+
+    def op_printc(self, args):
+        v = self.pop_int()
+        if not 0 <= v <= 0x10FFFF or 0xD800 <= v <= 0xDFFF:
+            raise VMError(f'недопустимый код символа {v}')
+        self.write(chr(v))
+
+    def op_assert(self, args):
+        v = self.pop()
+        if not isinstance(v, HeapObject) and v == 0:
+            raise VMError(f'ASSERT {args[0]}: тест не пройден')
+
+    # ── глава 4: вызовы, куча, экран ──
+    def op_call(self, args):
+        addr, n = args
+        if len(self.frames) >= FRAME_LIMIT:
+            raise VMError('слишком глубокая рекурсия')
+        if n > NLOCALS:
+            raise VMError(f'слишком много аргументов: {n} (локальных {NLOCALS})')
+        values = [self.pop() for _ in range(n)]
+        values.reverse()
+        f = Frame(ret=self.pc, base=len(self.stack))
+        f.locals[:n] = values
+        self.frames.append(f)
+        self.pc = addr
+
+    def op_ret(self, args):
+        if len(self.frames) == 1:
+            raise VMError('RET из главной программы')
+        v = self.pop()
+        f = self.frames[-1]
+        del self.stack[f.base:]
+        self.frames.pop()
+        self.pc = f.ret
+        self.push(v)
+
+    def op_new(self, args):
+        n = self.pop_int()
+        self.push(self.heap.alloc(n, self))
+
+    def op_getf(self, args):
+        i = self.pop_int()
+        ref = self.pop_ref()
+        if not 0 <= i < len(ref.items):
+            raise VMError(f'индекс {i} вне границ 0…{len(ref.items) - 1}')
+        self.push(ref.items[i])
+
+    def op_setf(self, args):
+        v = self.pop()
+        i = self.pop_int()
+        ref = self.pop_ref()
+        if not 0 <= i < len(ref.items):
+            raise VMError(f'индекс {i} вне границ 0…{len(ref.items) - 1}')
+        ref.items[i] = v
+
+    def op_len(self, args):
+        self.push(len(self.pop_ref().items))
+
+    def op_meminfo(self, args):
+        k, h = args[0], self.heap
+        if k == 0:
+            self.push(h.gc_count)
+        elif k == 1:
+            self.push(h.used)
+        elif k == 2:
+            self.push(h.peak)
+        elif k == 3:
+            self.push(h.capacity)
+        else:
+            raise VMError(f'MEMINFO {k}: нет такого параметра')
+
+    def op_pix(self, args):
+        c = self.pop_int()
+        y = self.pop_int()
+        x = self.pop_int()
+        if not (0 <= x < 32 and 0 <= y < 32 and 0 <= c < 8):
+            raise VMError(f'PIX вне экрана или палитры: x={x}, y={y}, цвет={c}')
+        self.screen[y][x] = c
     #
     # Пример для разгона:
     #
