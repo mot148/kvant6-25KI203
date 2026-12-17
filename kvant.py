@@ -57,13 +57,13 @@ MAGIC = b'KVNT'
 @dataclass
 class Cartridge:
     """Всё, что загрузчик достал из файла."""
-    owner: str  # номер студенческого владельца
-    kind: int  # 0 — основной, 1 — бенчмарк, 2 — экзаменационный
-    heap: int  # ёмкость кучи в слотах
-    nglobals: int  # сколько глобальных переменных G[...]
-    entry: int  # точка входа — адрес первой команды
-    consts: list = field(default_factory=list)  # пул строк
-    code: bytes = b''  # секция кода
+    owner: str                  # номер студенческого владельца
+    kind: int                   # 0 — основной, 1 — бенчмарк, 2 — экзаменационный
+    heap: int                   # ёмкость кучи в слотах
+    nglobals: int               # сколько глобальных переменных G[...]
+    entry: int                  # точка входа — адрес первой команды
+    consts: list = field(default_factory=list)   # пул строк
+    code: bytes = b''           # секция кода
     version: tuple = (1, 0)
 
 
@@ -77,7 +77,7 @@ class Reader:
 
     def __init__(self, data: bytes):
         self.data = data
-        self.pos = 0  # где сейчас курсор
+        self.pos = 0            # где сейчас курсор
 
     def take(self, n: int) -> bytes:
         """Вернуть следующие n байтов и сдвинуть курсор. Если байтов не хватает — LoadError."""
@@ -147,19 +147,19 @@ def load(data: bytes) -> Cartridge:
 #               w — u16 (номер строки/теста)  a — u16 адрес перехода
 # Например, CALL имеет форму 'ab': сначала адрес (2 байта), потом n (1 байт).
 OPCODES = {
-    0x00: ('NOP', ''), 0x01: ('PUSH', 'i'), 0x02: ('POP', ''),
-    0x03: ('DUP', ''), 0x04: ('SWAP', ''),
-    0x10: ('ADD', ''), 0x11: ('SUB', ''), 0x12: ('MUL', ''),
-    0x13: ('DIV', ''), 0x14: ('MOD', ''), 0x15: ('NEG', ''),
-    0x18: ('EQ', ''), 0x19: ('LT', ''), 0x1A: ('GT', ''), 0x1B: ('NOT', ''),
-    0x20: ('LOAD', 'b'), 0x21: ('STORE', 'b'), 0x22: ('GLOAD', 'b'), 0x23: ('GSTORE', 'b'),
-    0x28: ('JMP', 'a'), 0x29: ('JZ', 'a'), 0x2A: ('JNZ', 'a'),
-    0x2B: ('CALL', 'ab'), 0x2C: ('RET', ''), 0x2D: ('HALT', ''),
-    0x30: ('NEW', ''), 0x31: ('GETF', ''), 0x32: ('SETF', ''),
-    0x33: ('LEN', ''), 0x34: ('MEMINFO', 'b'),
-    0x38: ('PRINT', ''), 0x39: ('PRINTC', ''), 0x3A: ('PRINTS', 'w'),
-    0x3B: ('PIX', ''), 0x3C: ('ASSERT', 'w'),
-    0x40: ('X1', ''), 0x41: ('X2', ''), 0x42: ('X3', ''),
+    0x00: ('NOP', ''),     0x01: ('PUSH', 'i'),  0x02: ('POP', ''),
+    0x03: ('DUP', ''),     0x04: ('SWAP', ''),
+    0x10: ('ADD', ''),     0x11: ('SUB', ''),    0x12: ('MUL', ''),
+    0x13: ('DIV', ''),     0x14: ('MOD', ''),    0x15: ('NEG', ''),
+    0x18: ('EQ', ''),      0x19: ('LT', ''),     0x1A: ('GT', ''),   0x1B: ('NOT', ''),
+    0x20: ('LOAD', 'b'),   0x21: ('STORE', 'b'), 0x22: ('GLOAD', 'b'), 0x23: ('GSTORE', 'b'),
+    0x28: ('JMP', 'a'),    0x29: ('JZ', 'a'),    0x2A: ('JNZ', 'a'),
+    0x2B: ('CALL', 'ab'),  0x2C: ('RET', ''),    0x2D: ('HALT', ''),
+    0x30: ('NEW', ''),     0x31: ('GETF', ''),   0x32: ('SETF', ''),
+    0x33: ('LEN', ''),     0x34: ('MEMINFO', 'b'),
+    0x38: ('PRINT', ''),   0x39: ('PRINTC', ''), 0x3A: ('PRINTS', 'w'),
+    0x3B: ('PIX', ''),     0x3C: ('ASSERT', 'w'),
+    0x40: ('X1', ''),      0x41: ('X2', ''),     0x42: ('X3', ''),
 }
 
 OPERAND_SIZE = {'i': 4, 'b': 1, 'w': 2, 'a': 2}
@@ -185,7 +185,7 @@ def decode(code: bytes, pc: int):
     for t in form:
         size = OPERAND_SIZE[t]
         if p + size > len(code):
-            return None  # команда обрезана концом кода
+            return None                      # команда обрезана концом кода
         args.append(int.from_bytes(code[p:p + size], 'big', signed=(t == 'i')))
         p += size
     return name, args, p
@@ -361,13 +361,30 @@ class Heap:
 
     def collect(self, vm):
         """Сборка мусора «пометка и очистка» (mark & sweep). Глава 6."""
-        # TODO 6.2  1) gc_count += 1, запись в log (vm.steps, used, 'gc_before')
-        #           2) пометка: обойти всё достижимое из vm.roots()
-        #              (без рекурсии Python — используйте список-«очередь дел»)
-        #           3) очистка: непомеченные -> alive = False, вернуть их слоты,
-        #              помеченным снять пометку
-        #           4) запись в log (vm.steps, used, 'gc_after')
-        raise NotImplementedError('Глава 6: Heap.collect')
+        self.gc_count += 1
+        self.log.append((vm.steps, self.used, 'gc_before'))
+        # пометка (без рекурсии: список «дел»)
+        todo = [v for v in vm.roots() if isinstance(v, HeapObject)]
+        while todo:
+            obj = todo.pop()
+            if obj.marked or not obj.alive:
+                continue
+            obj.marked = True
+            for v in obj.items:
+                if isinstance(v, HeapObject) and not v.marked:
+                    todo.append(v)
+        # очистка
+        survivors = []
+        for obj in self.objects:
+            if obj.marked:
+                obj.marked = False
+                survivors.append(obj)
+            else:
+                obj.alive = False
+                self.used -= len(obj.items) + 1
+                self.freed += 1
+        self.objects = survivors
+        self.log.append((vm.steps, self.used, 'gc_after'))
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -568,7 +585,7 @@ class VM:
         self.push(a)
 
     def _binary(self, f):
-        b = self.pop_int()  # вершина — второй операнд
+        b = self.pop_int()          # вершина — второй операнд
         a = self.pop_int()
         self.push(wrap32(f(a, b)))
 
@@ -728,6 +745,12 @@ class VM:
         if not (0 <= x < 32 and 0 <= y < 32 and 0 <= c < 8):
             raise VMError(f'PIX вне экрана или палитры: x={x}, y={y}, цвет={c}')
         self.screen[y][x] = c
+
+    # (справка) Имена обработчиков: op_pop, op_dup, op_swap,
+    #   op_add, op_sub, op_mul, op_div, op_mod, op_neg, op_eq, op_lt, op_gt, op_not,
+    #   op_load, op_store, op_gload, op_gstore, op_jmp, op_jz, op_jnz,
+    #   op_print, op_printc, op_assert                                  (глава 3)
+    #   op_call, op_ret, op_new, op_getf, op_setf, op_len, op_meminfo, op_pix (глава 4)
     #
     # Пример для разгона:
     #
@@ -740,8 +763,10 @@ class VM:
     def roots(self):
         """Все значения, с которых сборщик начинает обход:
         стек операндов, локальные ВСЕХ кадров, глобальные."""
-        # TODO 6.1  Удобно сделать генератором:  yield from self.stack  и т. д.
-        raise NotImplementedError('Глава 6: VM.roots')
+        yield from self.stack
+        for f in self.frames:
+            yield from f.locals
+        yield from self.globals
 
 
 def _short(v):
@@ -779,8 +804,31 @@ def save_png(screen, path, scale=10):
 
 def plot_heap(log, capacity, path):
     """График занятости кучи (глава 6). По горизонтали — номер команды, по вертикали — used."""
-    # TODO 6.4  matplotlib: точки из log, линия ёмкости (axhline), моменты сборок.
-    print('(график кучи ещё не написан — глава 6)')
+    try:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+    except ImportError:
+        print('(matplotlib не установлен: pip install matplotlib — график кучи пропущен)')
+        return
+    xs = [e[0] for e in log]
+    ys = [e[1] for e in log]
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    ax.step(xs, ys, where='post', color='#3b5bdb', lw=1.2, label='занято слотов')
+    ax.axhline(capacity, color='#c23b22', ls='--', lw=1.2, label=f'ёмкость кучи ({capacity})')
+    gcs = [e[0] for e in log if e[2] == 'gc_before']
+    for k, x in enumerate(gcs):
+        ax.axvline(x, color='#2f9e44', alpha=0.35, lw=1, label='сборка мусора' if k == 0 else None)
+    ax.set_xlabel('номер команды')
+    ax.set_ylabel('занято слотов')
+    ax.set_title(f'Куча «Кванта»: {len(gcs)} сборок')
+    ax.set_ylim(0, capacity * 1.08)
+    ax.grid(alpha=0.25)
+    ax.legend(loc='lower right')
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    print(f'График кучи сохранён: {path}')
 
 
 BENCH_EXPECTED = 'БЕНЧМАРК: КОЛЛАЦ, N = 5000\nЛУЧШЕЕ n = 3711, ДЛИНА = 237\nСУММА ДЛИН = 387940\n'
